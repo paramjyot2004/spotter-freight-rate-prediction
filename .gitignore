@@ -1,0 +1,38 @@
+
+# Python environments
+.venv/
+venv/
+venv311/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Private assessment data
+data/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+
+# Temporary files
+*.log
+*.tmp
+
+# Keep required project outputs
+!validation_predictions.csv
+!models/final_model.cbm
+!reports/*.pdf
+!scorer_results/*.png
+
