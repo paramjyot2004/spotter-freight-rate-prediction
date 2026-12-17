@@ -1,52 +1,186 @@
 # Spotter Freight Rate Prediction
 
-Predict freight rates from shipment features (origin, destination, distance, weight, equipment type, pickup date, etc.).
+## Project Overview
+
+This project develops a machine learning solution to predict freight rates using shipment-related features such as pickup location, delivery location, distance, equipment type, shipment weight, pickup date, market index, and quote signal.
+
+
+
+The objective is to build a reliable regression model, evaluate its performance using a chronological validation strategy, and generate predictions for the 12,000 unseen validation loads.
+
+
+
+**Model:** CatBoost Regressor
 
 ## Project Structure
-
 ```
 Spotter-Freight-Rate-Prediction/
+│
 ├── data/
-│   ├── train_test.csv                      # Training / test data (placeholder header — replace with real data)
-│   ├── validation.csv                      # Validation data (placeholder header — replace with real data)
-│   ├── validation_predictions_template.csv # Required prediction format: id,prediction
-│   └── december_chart_inputs.csv           # Inputs for December actual vs predicted chart
+│   ├── train-test.csv
+│   ├── validation.csv
+│   ├── validation_predictions_template.csv
+│   └── december_chart_inputs.csv
+│
+├── models/
+│   └── final_model.cbm
+│
 ├── notebooks/
-│   └── 01_data_exploration.ipynb           # EDA notebook
-├── src/                                    # Reusable training / feature code (TODO)
-├── models/                                 # Trained models (e.g. model.pkl)
-├── reports/                                # Charts, metrics, write-ups
-├── scorer_results/                         # Scorer outputs (predictions.csv)
-├── score.py                                # Scoring entry point
+│   └── 01_data_exploration.ipynb
+│
+├── reports/
+│   └── Freight_Rate_Prediction_Report.pdf
+│
+├── scorer_results/
+│   └── candidate_december.png
+│
+├── src/
+│   ├── __init__.py
+│   ├── train.py
+│   └── predict.py
+│
+├── validation_predictions.csv
+├── score.py
 ├── requirements.txt
 ├── README.md
 └── .gitignore
 ```
 
-## Setup
+*Note: Assessment datasets are excluded from public version control. Place the supplied CSV files in the `data/` directory before running the project.*
 
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+## Dataset Description
+
+- **train-test.csv:** Labeled development dataset containing 48,000 records.
+- **validation.csv:** Unseen dataset containing 12,000 loads requiring predictions.
+- **validation_predictions_template.csv:** Template containing the required load IDs and prediction column.
+- **december_chart_inputs.csv:** Fixed shipment scenario inputs for December 2025.
+
+The target variable is `posted_rate`.
+
+## Exploratory Data Analysis and Preprocessing
+
+The exploratory analysis covers:
+
+- Missing-value and duplicate-record checks.
+- Identification of negative shipment weights.
+- Analysis of target-variable distribution and high-rate observations.
+- Relationship between distance, equipment type, weight, market index, and freight rates.
+- Date-based and route-based feature engineering.
+
+Data-quality observations were handled without automatically removing potentially legitimate high-value shipments.
+
+## Feature Engineering
+
+The model uses engineered features including:
+
+- Month, day of week, day of month, and day of year.
+- Absolute shipment weight.
+- Weight category (positive, negative, or missing).
+- Combined pickup and delivery route.
+
+Categorical variables are handled directly by CatBoost.
+
+## Model and Validation Strategy
+
+A CatBoost Regressor was selected for its ability to model nonlinear relationships and handle categorical features.
+
+
+
+A chronological validation strategy was used:
+
+- **Training period:** January–August 2025.
+- **Validation period:** September–October 2025.
+- **Final prediction period:** November–December 2025.
+
+The final model was subsequently trained using all 48,000 labeled development records.
+
+
+
+Model performance was evaluated using:
+
+- Mean Absolute Error (MAE)
+- Root Mean Squared Error (RMSE)
+- R-squared (R²)
+
+Refer to the accompanying technical report for the validation results and methodology.
+
+## Installation
+
+Clone the repository:
+```
+git clone <https://github.com/paramjyot2004/spotter-freight-rate-prediction>
+cd Spotter-Freight-Rate-Prediction
 ```
 
-## Usage
+Create and activate a virtual environment:
+```
+python -m venv .venv
+```
 
-1. Place the real dataset in `data/train_test.csv` and `data/validation.csv`
-   (adjust headers in the placeholder CSVs to match the actual columns).
-2. Explore: open `notebooks/01_data_exploration.ipynb`.
-3. Train a model and save it to `models/model.pkl` (TODO).
-4. Score:
+Windows:
+```
+.venv\Scripts\activate
+```
 
-   ```bash
-   python score.py --input data/validation.csv --output scorer_results/predictions.csv
-   ```
+Install dependencies:
+```
+python -m pip install -r requirements.txt
+```
 
-5. Fill `data/validation_predictions_template.csv` format (`id,prediction`)
-   and `data/december_chart_inputs.csv` (`date,actual_rate,predicted_rate`)
-   for evaluation / charting.
+## Running the Project
 
-> **Note:** CSV files currently contain only placeholder headers and
-> `score.py` is a scaffold — wire up the trained model before use.
+### 1. Train the model
+```
+python src/train.py
+```
+
+This performs chronological validation, evaluates the model, trains the final model using the complete labeled dataset, and saves it to:
+```
+models/final_model.cbm
+```
+
+### 2. Generate validation predictions
+```
+python src/predict.py
+```
+
+This loads the saved CatBoost model, generates predictions for the 12,000 validation records, and saves:
+```
+validation_predictions.csv
+```
+
+The output contains exactly two columns:
+```
+load_id,predicted_rate
+```
+
+### 3. Generate and validate December predictions
+
+The December input file must contain predictions for all 31 dates while preserving the required seven-column format.
+
+
+
+Run the supplied scorer:
+```
+python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
+```
+
+The scorer validates the prediction files and generates:
+```
+scorer_results/candidate_december.png
+```
+
+The scorer checks submission formatting and the December scenario. Final validation metrics are calculated by Spotter after submission.
+
+## Project Deliverables
+
+- Source code for model training and prediction.
+- Trained CatBoost model.
+- Final validation predictions CSV.
+- Exploratory data analysis notebook.
+- Technical report documenting the methodology and validation strategy.
+- December prediction chart generated by the supplied scorer.
+
+## Technologies Used
+
+Python, Pandas, NumPy, Scikit-learn, CatBoost, Matplotlib, Seaborn, and Jupyter Notebook.
