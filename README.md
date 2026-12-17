@@ -46,7 +46,6 @@ Spotter-Freight-Rate-Prediction/
 └── .gitignore
 ```
 
-*Note: Assessment datasets are excluded from public version control. Place the supplied CSV files in the `data/` directory before running the project.*
 
 ## Dataset Description
 
